@@ -131,7 +131,18 @@ function AdminLayout() {
    * AnimatedRoutes가 key={pathname}으로 리마운트되어도 상태가 유지되도록
    * 로컬 state 대신 AiChatContext에서 가져옴
    */
-  const {chatOpen, setChatOpen} = useAiChat()
+  const {chatOpen, setChatOpen, setMessages: setChatMessages} = useAiChat()
+
+  /**
+   * 로그인된 관리자(loginId)가 바뀔 때마다 AI 챗봇 대화 내역 초기화
+   * - AiChatContext는 App.tsx 최상단에 마운트되어 로그인/로그아웃/계정 전환 시에도
+   *   리마운트되지 않으므로, 초기화하지 않으면 이전 관리자의 대화가 다음 관리자에게 그대로 보임
+   * - 백엔드 conversationId(=loginId)는 계정마다 이미 분리되어 있으나, 화면에 표시되는
+   *   messages는 별도의 클라이언트 상태라 여기서 직접 비워줘야 함
+   */
+  useEffect(() => {
+    setChatMessages([])
+  }, [currentAdmin?.loginId, setChatMessages])
   
   // isDark 변경 시 body의 data-theme 속성 교체
   useEffect(() => {
