@@ -670,6 +670,12 @@ function PaymentPage() {
                             인증 후 서비스를 정상적으로 이용하실 수 있습니다.
                         </p>
 
+                        <p style={{fontSize: 12, color: 'var(--text-secondary)', marginTop: -12, marginBottom: 20, lineHeight: 1.5}}>
+                            <Info size={12} style={{marginRight: 4, verticalAlign: 'middle'}}/>
+                            포인트 적립은 선택 사항입니다. 통신사 설정에 따라 인증 문자가 도착하지 않을 수 있으며,
+                            이 경우 아래 &quot;닫기&quot;를 눌러 적립 없이(비회원으로) 예매를 계속하실 수 있습니다.
+                        </p>
+
                         <button onClick={handlePhoneModalSkip} style={modalBtnNo}>
                             닫기
                         </button>
