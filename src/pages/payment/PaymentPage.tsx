@@ -392,7 +392,7 @@ function PaymentPage() {
     const isZeroPayment = finalAmount === 0
 
     /* ── Toss SDK 초기화 ── */
-    const clientKey = 'test_ck_eqRGgYO1r5MyEOZWJX4nrQnN2Eya'
+    const clientKey = 'test_ck_c19DHi741bon7VThSjVN3ZtQWExGKNfijW'
     const customerKey = 'fbAUhfT1MpEwaLbEuEzvc'
     // TossPaymentsSDK 타입: loadTossPayments()의 resolve 값 (null 초기값이라 any 허용)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
