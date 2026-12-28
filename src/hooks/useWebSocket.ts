@@ -38,10 +38,10 @@
  *     그 외 좌석           → map.set(seat, 'other') // 타인 좌석
  *
  * ─── 점유 해제 정책 ─────────────────────────────────────────────
- *   UUID: localStorage(cineos_kiosk_ws_user_id) — 창 닫아도 유지
+ *   UUID: sessionStorage(cineos_kiosk_ws_user_id) — 탭마다 별도, 새로고침/결제 이동 시 유지
  *   UUID 삭제: 결제 완료/뒤로가기/홈/타이머 만료 (clearKioskSeatIdentity)
  *   즉시 해제: 뒤로가기/로고/홈/타이머 (releaseSeatHoldApi + UUID 삭제)
- *   지연 해제: 창 닫기만 — WS 종료 후 서버 5분 타이머 (UUID는 localStorage에 유지)
+ *   지연 해제: 창 닫기만 — WS 종료 후 서버 5분 타이머
  */
 import {useCallback, useEffect, useRef, useState} from 'react'
 import apiClient from '../api/apiClient'
@@ -111,7 +111,7 @@ const RETRY_DELAY_MS = 2_000
  */
 export function useWebSocket(scheduleId: number | null): UseWebSocketReturn {
   // ── refs (렌더링 주기와 독립적으로 최신값 참조) ──────────
-  /** localStorage UUID — 창을 닫았다 열어도 동일 (홈/결제완료/뒤로가기 시에만 삭제) */
+  /** sessionStorage UUID — 탭마다 별도, 새로고침해도 동일 (홈/결제완료/뒤로가기 시 삭제) */
   const userIdRef = useRef<string>(getOrCreateKioskWsUserId())
   /** WS 인스턴스 ref — onclose에서 stale 여부 확인에도 사용 */
   const wsRef = useRef<WebSocket | null>(null)
@@ -169,7 +169,7 @@ export function useWebSocket(scheduleId: number | null): UseWebSocketReturn {
     const restored = getRestoredMySeats(sid, userIdRef.current)
     if (restored.length > 0) {
       mySeatsRef.current = new Set(restored)
-      console.log('[WS] localStorage에서 내 좌석 복구:', restored)
+      console.log('[WS] sessionStorage에서 내 좌석 복구:', restored)
     }
   }, [])
   
@@ -305,7 +305,7 @@ export function useWebSocket(scheduleId: number | null): UseWebSocketReturn {
   useEffect(() => {
     if (scheduleId === null) return
     
-    // 스케줄 전환: UI 초기화, 동일 기기 재접속 시 localStorage에서 내 좌석 복구
+    // 스케줄 전환: UI 초기화, 동일 기기 재접속 시 sessionStorage에서 내 좌석 복구
     const restored = getRestoredMySeats(scheduleId, userIdRef.current)
     mySeatsRef.current = new Set(restored)
     lastAllSeatsRef.current = []
