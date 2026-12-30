@@ -21,6 +21,7 @@
  * ─── 수신 메시지 ────────────────────────────────────────────────
  *   { action: "INIT_SELECTION", scheduleId, seats: string[], userId }
  *     → 재접속 시 내 기존 선택 복구 (나에게만, UPDATE_OCCUPANCY보다 먼저 도착 보장)
+ *     → RESERVE한 좌석 일부를 다른 사용자가 먼저 점유했을 때, 실제 점유된 내 좌석만 다시 전달
  *   { action: "UPDATE_OCCUPANCY", scheduleId, seats: string[], userId }
  *     → 모든 사용자의 임시점유 합산 (브로드캐스트, userId 구분 없이 flat 목록)
  *
@@ -53,6 +54,7 @@ import {
   setSeatHold,
 } from '../utils/seatHold'
 import {getSeatWebSocketBase} from '../utils/seatWebSocket'
+import {showToast} from '../utils/toast'
 
 /* ── 타입 정의 ─────────────────────────────────────────────── */
 
@@ -253,11 +255,20 @@ export function useWebSocket(scheduleId: number | null): UseWebSocketReturn {
         if (msg.userId && msg.userId !== userIdRef.current) {
           return
         }
-        mySeatsRef.current = new Set(msg.seats ?? [])
+        const granted = new Set(msg.seats ?? [])
+        const rejected = [...mySeatsRef.current].filter(
+          (seat) => !granted.has(seat) && lastAllSeatsRef.current.includes(seat),
+        )
+        if (rejected.length > 0) {
+          showToast(`다른 고객이 먼저 선택한 좌석입니다: ${rejected.join(', ')}`, 'warning')
+        }
+        mySeatsRef.current = granted
         console.log('[WS] 서버 INIT_SELECTION 복구:', [...mySeatsRef.current])
         const sid = scheduleIdRef.current
         if (sid != null && mySeatsRef.current.size > 0) {
           setSeatHold(sid, userIdRef.current, [...mySeatsRef.current])
+        } else {
+          clearSeatHold()
         }
         const merged = [
           ...new Set([...lastAllSeatsRef.current, ...(msg.seats ?? [])]),

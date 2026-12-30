@@ -146,8 +146,13 @@ function PaymentResultPage() {
                 console.error('[PaymentResultPage] 결제 확인 실패', err)
                 // 적립 정책 미설정 에러 vs 그 외 서버 에러 구분
                 const isNoPolicyError = err?.message?.includes('적립 정책')
+                // 백엔드 lockAndCheckSeats: 토스 승인 전에 중단된 경우
+                const detail = err?.response?.data
+                const isSeatTaken = typeof detail === 'string' && detail.startsWith('이미 예매된 좌석')
                 setConfirmError(
-                    isNoPolicyError
+                    isSeatTaken
+                        ? `${detail}\n결제 금액은 청구되지 않았습니다. 다른 좌석을 선택해 주세요.`
+                        : isNoPolicyError
                         ? '결제 처리 중 오류가 발생했습니다.\n(적립 정책 미설정 — 관리자에게 문의해 주세요)'
                         : '결제 확인 중 오류가 발생했습니다. 고객센터에 문의해 주세요.'
                 )
