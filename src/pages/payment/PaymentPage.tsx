@@ -311,6 +311,8 @@ function PaymentPage() {
 
                 setAppliedCoupon(couponInput.trim())
                 setCouponDiscount({type: policy.discountType, value: policy.discountValue, amount: discountAmount})
+                // 먼저 적용한 포인트가 쿠폰 할인 후 금액을 넘지 않도록 조정
+                setPointUsed((prev) => Math.min(prev, Math.max(Number(totalAmount) - discountAmount, 0)))
                 setCouponMsg(`✓ 쿠폰 적용: ${discountLabel}`)
                 setCouponInput('')
                 return

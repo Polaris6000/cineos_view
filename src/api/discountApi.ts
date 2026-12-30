@@ -24,13 +24,24 @@ const POLICY_MAPPING: Record<string, { type: string; label: string }> = {
     '경로 할인': {type: 'senior', label: '경로'},
 }
 
+/** 활성 정책이 없으면 백엔드가 400을 반환하므로 빈 목록으로 처리 (서버 금액 계산과 일치) */
+async function fetchPolicies(url: string): Promise<DiscountPolicyDTO[]> {
+    try {
+        const {data} = await axios.get<DiscountPolicyDTO[]>(url)
+        return data
+    } catch (e) {
+        if (axios.isAxiosError(e) && e.response?.status === 400) return []
+        throw e
+    }
+}
+
 /**
  * GET /api/discount/age
  * AGE 타입 할인 정책을 PersonType[] 형태로 변환해 반환
  * 성인(adult)은 DB에 없으므로 항상 첫 번째로 고정 추가
  */
 export async function fetchPersonTypes(): Promise<PersonType[]> {
-    const {data} = await axios.get<DiscountPolicyDTO[]>('/api/discount/age')
+    const data = await fetchPolicies('/api/discount/age')
 
     const fromDB: PersonType[] = data
         .filter(d => d.discountType === 'WON') // RATIO 타입은 인원 할인에 미지원, WON만 처리
@@ -53,7 +64,7 @@ export async function fetchPersonTypes(): Promise<PersonType[]> {
  * 해당 정책이 없으면 0 반환
  */
 export async function fetchEarlyBirdAmount(): Promise<number> {
-    const {data} = await axios.get<DiscountPolicyDTO[]>('/api/discount/time')
+    const data = await fetchPolicies('/api/discount/time')
 
     const policy = data.find(d => d.discountType === 'WON')
     return policy ? Number(policy.discountValue) : 0

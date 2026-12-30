@@ -125,6 +125,7 @@ function PaymentResultPage() {
                     // → 백엔드 파싱 패턴에 맞춰 래퍼 객체로 감싸서 전송
                     scheduleId: {scheduleId: bookingData.schedule?.id ?? bookingData.schedule?.scheduleId ?? 0},
                     seats: bookingData.selectedSeats,
+                    persons: bookingData.persons,                   // 백엔드가 인원 할인을 직접 계산해 금액을 검증
                     bonusPolicyId,                                  // 동적으로 조회한 활성 적립 정책 ID
                     usePoint: bookingData.pointUsed ?? 0,
                     couponNum: bookingData.couponNum ?? '',       // 쿠폰 없으면 빈 문자열
@@ -146,12 +147,12 @@ function PaymentResultPage() {
                 console.error('[PaymentResultPage] 결제 확인 실패', err)
                 // 적립 정책 미설정 에러 vs 그 외 서버 에러 구분
                 const isNoPolicyError = err?.message?.includes('적립 정책')
-                // 백엔드 lockAndCheckSeats: 토스 승인 전에 중단된 경우
+                // 백엔드가 좌석/금액 검증에서 토스 승인 전에 중단한 경우
                 const detail = err?.response?.data
-                const isSeatTaken = typeof detail === 'string' && detail.startsWith('이미 예매된 좌석')
+                const isStoppedBeforePay = typeof detail === 'string' && detail.includes('진행하지 않았습니다')
                 setConfirmError(
-                    isSeatTaken
-                        ? `${detail}\n결제 금액은 청구되지 않았습니다. 다른 좌석을 선택해 주세요.`
+                    isStoppedBeforePay
+                        ? `${detail}\n결제 금액은 청구되지 않았습니다. 처음부터 다시 예매해 주세요.`
                         : isNoPolicyError
                         ? '결제 처리 중 오류가 발생했습니다.\n(적립 정책 미설정 — 관리자에게 문의해 주세요)'
                         : '결제 확인 중 오류가 발생했습니다. 고객센터에 문의해 주세요.'
