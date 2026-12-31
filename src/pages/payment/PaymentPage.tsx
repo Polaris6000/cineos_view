@@ -130,6 +130,7 @@ function PaymentPage() {
     const [phoneRaw, setPhoneRaw] = useState('')    // 숫자만 저장 (01011112222)
     const [verifyCode, setVerifyCode] = useState('')
     const [isVerified, setIsVerified] = useState(false)
+    const [verificationToken, setVerificationToken] = useState('')  // 인증 성공 시 백엔드가 발급, 결제할 때 함께 전송
     const [verifyError, setVerifyError] = useState('')
     const [codeSent, setCodeSent] = useState(false)
     const [codeTimeLeft, setCodeTimeLeft] = useState(0)  // 인증번호 남은 유효시간 (초), 0이면 만료
@@ -188,8 +189,11 @@ function PaymentPage() {
             await apiClient.post(`/sms/random/${phoneRaw}`)
             setCodeSent(true)
             setCodeTimeLeft(180)  // 백엔드와 동일한 3분(180초) 타이머 시작
-        } catch {
-            setVerifyError('인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+        } catch (err: any) {
+            // 400: 발송 횟수 제한 안내 문구를 그대로 표시
+            const msg = err?.response?.data
+            setVerifyError(err?.response?.status === 400 && typeof msg === 'string'
+                ? msg : '인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.')
             setCodeSent(true)     // 실패해도 입력창은 열어둠 (개발 환경 대응)
             setCodeTimeLeft(180)
         } finally {
@@ -206,7 +210,8 @@ function PaymentPage() {
             return
         }
         try {
-            await apiClient.post(`/sms/comparison/${phoneRaw}/${verifyCode}`)
+            const {data} = await apiClient.post<string>(`/sms/comparison/${phoneRaw}/${verifyCode}`)
+            setVerificationToken(data)
         } catch (err: any) {
             const msg = err?.response?.data
             setVerifyError(typeof msg === 'string' ? msg : '인증에 실패했습니다. 다시 시도해 주세요.')
@@ -429,7 +434,8 @@ function PaymentPage() {
             pointUsed,
             pointEarned,
             finalAmount,
-            phone: phoneRaw,          // 인증한 전화번호 (숫자만)
+            phone: isVerified ? phoneRaw : '',     // 인증한 전화번호 (숫자만, 인증하지 않으면 비회원)
+            verificationToken,
             theater,
             seatPolicy,
             payMethod: isZeroPayment ? 'POINT' : 'CARD',

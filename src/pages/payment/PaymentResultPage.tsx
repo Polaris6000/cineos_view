@@ -115,6 +115,7 @@ function PaymentResultPage() {
                     paymentKey: paymentKey ?? 'point',
                     amount: Number(amount ?? 0),
                     phone: bookingData.phone,
+                    verificationToken: bookingData.verificationToken,  // 백엔드가 인증한 번호인지 확인
                     // 백엔드 PaymentController savePaymentInfo 파싱:
                     //   requestData.path("scheduleId").path("scheduleId").asLong()
                     //

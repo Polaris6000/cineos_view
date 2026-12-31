@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://cineos-server.duckdns.org:8080/api/:path*"
+      "destination": "https://cineos-server.duckdns.org/api/:path*"
     },
     {
       "source": "/:path*",
