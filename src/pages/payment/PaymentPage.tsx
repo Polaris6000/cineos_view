@@ -209,9 +209,11 @@ function PaymentPage() {
             setVerifyError('인증번호 6자리를 입력해 주세요.')
             return
         }
+        let memberConfig  // 회원 조회·등록 시 인증 토큰을 헤더로 전송
         try {
             const {data} = await apiClient.post<string>(`/sms/comparison/${phoneRaw}/${verifyCode}`)
             setVerificationToken(data)
+            memberConfig = {headers: {'X-Verification-Token': data}}
         } catch (err: any) {
             const msg = err?.response?.data
             setVerifyError(typeof msg === 'string' ? msg : '인증에 실패했습니다. 다시 시도해 주세요.')
@@ -224,7 +226,7 @@ function PaymentPage() {
         //       백엔드 savePaymentInfo에서 NoSuchElementException(→ 404)이 발생함.
         try {
             const {data} = await apiClient.get<{ phone: string; point: number; createAt: string }>(
-                `/member/${phoneRaw}`
+                `/member/${phoneRaw}`, memberConfig
             )
             setMemberPoint(data.point)
             setIsVerified(true)
@@ -235,7 +237,7 @@ function PaymentPage() {
             // 404: 미가입 회원 → 신규 등록 시도
             try {
                 const {data} = await apiClient.post<{ phone: string; point: number; createAt: string }>(
-                    `/member/${phoneRaw}`
+                    `/member/${phoneRaw}`, null, memberConfig
                 )
                 setMemberPoint(data.point ?? 0)
                 setIsVerified(true)
